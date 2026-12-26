@@ -1,12 +1,9 @@
 {
-  "site_url": "https://dimitri-hiebert.duckdns.org/",
+  "site_url": "",
   "blocked_servers": [],
   "blocked_users": [],
   "block_private": false,
-  "admins": [
-    "rot@wake-auth.duckdns.org",
-    "n_gg_@wake-auth.duckdns.org"
-  ],
+  "admins": [],
   "public_home": "",
   "behind_proxy": false,
   "max_projects": 10,
@@ -14,8 +11,6 @@
   "max_project_mb": 1000,
   "tls_verify": "ask",
   "ca_file": "",
-  "trusted_certs": {
-    "dietpi:443": "45387b253c6e85bbf5375b3756c59bbf9731cc3c30d2c2dfd94c27aad20e1710"
-  },
+  "trusted_certs": {},
   "use_proxy": false
 }
