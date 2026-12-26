@@ -1,0 +1,11 @@
+{
+  "domain": "",
+  "tls_cert": "",
+  "tls_key": "",
+  "auto_tls": true,
+  "letsencrypt": {
+    "enabled": true,
+    "email": "",
+    "duckdns_token": ""
+  }
+}
