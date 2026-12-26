@@ -778,9 +778,13 @@ async function viewPython() {
   ta.onkeydown = e => { if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '    '); } if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); sv.click(); } };
   const bar = h('div', null, null, root); bar.style.cssText = 'display:flex;gap:10px;align-items:center;margin:10px 0';
   const sv = h('button', 'primary', 'Speichern & neu laden (Strg+S)', bar), st = h('span', 'hint', '', bar);
+  const ap = h('button', null, 'Bewilligen', bar);
   const info = h('div', null, null, root);
+  ap.onclick = async () => { try { d = await api('POST', '/api/hooks', { approve: d.sha }); show(d); st.textContent = 'Bewilligt ✓'; } catch (e) { st.textContent = e.message; } };
   const show = d => {
     info.innerHTML = '';
+    ap.hidden = !(d.admin && d.pending);
+    if (d.pending) { h('p', 'hint', 'Wartet auf Bewilligung durch einen Admin. Bis dahin läuft die zuletzt bewilligte Fassung.', info); h('pre', null, d.diff, info); }
     if (d.error) h('pre', 'err', d.error, info);
     else h('p', 'hint', `Geladen: ${d.actions.length} Aktion(en) [${d.actions.join(', ')}], Ereignisse [${d.events.join(', ') || '–'}], @every: ${d.every.length}`, info);
   };

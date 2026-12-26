@@ -24,6 +24,7 @@ MATRIX:        OPTIONAL – matrix.py + matrix.config (neben praesi.py): pro Pr�
 RECHTLICHES:   /legal (Impressum, Datenschutz, Nutzungsbedingungen) – Texte liegen als legal/*.html neben praesi.py und
                müssen vor dem öffentlichen Betrieb angepasst werden (beim ersten Start entsteht eine Vorlage).
 """
+import difflib
 import argparse, copy, datetime, html, io, json, math, mimetypes, os, re, secrets
 import shlex, shutil, socket, subprocess, sys, threading, time, traceback, wave, zipfile
 import fnmatch, hashlib, http.client, ipaddress, ssl, urllib.error, urllib.request
@@ -702,11 +703,14 @@ class Hooks:
  
     def load(self, path):
         self.actions, self.events, self.every_jobs, self.error = {}, {}, [], None
-        if not path.exists() or not hooks_allowed(self.ws):   # fremder Code wird NIE ausgeführt
+        okf = path.with_name("hooks.ok.py")           # nur bewilligter Code läuft
+        if not okf.exists() and path.exists() and hooks_allowed(self.ws):
+            okf.write_bytes(path.read_bytes())        # Altbestand: hier durften nur Admins schreiben
+        if not okf.exists():
             return
         _LOADING.hooks = self
         try:
-            code = compile(path.read_text("utf-8"), str(path), "exec")
+            code = compile(okf.read_text("utf-8"), str(path), "exec")
             exec(code, {"__name__": "praesi_hooks", "__file__": str(path)})
         except Exception:
             self.error = traceback.format_exc(limit=3)
@@ -1233,18 +1237,45 @@ def export_to_disk(name):
             t.write_bytes(src)
     return out
  
-def export_zip(ws):
+def import_zip(data, name, owner, limit):
+    """Liest nur bekannte Dateien aus backup/. Python-Code bleibt bis zur Bewilligung inaktiv."""
+    z = zipfile.ZipFile(io.BytesIO(data))
+    if len(z.infolist()) > 2000 or sum(i.file_size for i in z.infolist()) > limit:
+        raise ValueError("zu groß")
+    project = normalize_project(json.loads(z.read("backup/project.json")))
+    names = z.namelist()
+    cfg = json.loads(z.read("backup/config.json")) if "backup/config.json" in names else None
+    create_project(name, owner=owner)
+    d = PROJECTS / project_name(name)
+    write_json(d / "project.json", project)
+    if isinstance(cfg, dict) and {"palette", "palettes", "fonts"} <= set(cfg):
+        write_json(d / "config.json", cfg)
+    for n in names:
+        base = n[len("backup/media/"):]
+        if n.startswith("backup/media/") and base and Path(base).name == base and "\\" not in base and not base.startswith(".") and media_kind(base):
+            (d / "media" / base).write_bytes(z.read(n))
+    if "backup/hooks.py" in names:
+        (d / "hooks.ok.py").write_text("", "utf-8")
+        (d / "hooks.py").write_bytes(z.read("backup/hooks.py"))
+
+def export_zip(ws, project=None, cfg=None, public=False):
+    project, cfg = project or ws.project, cfg or ws.config
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for arc, src in collect_export(ws.dir, ws.project, ws.config):
+        for arc, src in collect_export(ws.dir, project, cfg):
             if isinstance(src, Path):
                 z.write(src, arc)
             else:
                 z.writestr(arc, src)
         # Vollständige Sicherung: Originaldateien inkl. Notizen, Einstellungen, Python und aller Medien
-        for n in ("project.json", "config.json", "hooks.py"):
-            if (ws.dir / n).is_file():
-                z.write(ws.dir / n, "backup/" + n)
+        src = json.loads(json.dumps(project))
+        if public and not src["settings"].get("exportNotes"):
+            for sl in src["slides"]:
+                sl["notes"] = ""
+        z.writestr("backup/project.json", json.dumps(src, ensure_ascii=False, indent=1))
+        z.writestr("backup/config.json", json.dumps(cfg, ensure_ascii=False, indent=1))
+        if not public and (ws.dir / "hooks.py").is_file():
+            z.write(ws.dir / "hooks.py", "backup/hooks.py")
         for m in sorted((ws.dir / "media").rglob("*")):
             if m.is_file() and not m.is_symlink():
                 z.write(m, "backup/media/" + m.relative_to(ws.dir / "media").as_posix())
@@ -2241,7 +2272,7 @@ document.getElementById('ok').onclick = async () => {{
                 if m.group(2) is None:
                     return self.out(301, b"", headers={"Location": f"/p/{m.group(1)}/" + ("?" + u.query if u.query else "")})
                 path = m.group(2)
-                if path.startswith(("/wake", "/editor", "/remote", "/export.zip")):
+                if path.startswith(("/wake", "/editor", "/remote")):
                     return self.out(404, "Nicht gefunden")
             getattr(self, "h_" + method)(path, q)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, ssl.SSLError):
@@ -2261,6 +2292,23 @@ document.getElementById('ok').onclick = async () => {{
  
     # --- GET
     def h_GET(self, path, q):
+        if path == "/print.html":
+            return self.send_file(WEB / "print.html")
+        if path == "/GitHub.png":
+            if (BASE / "GitHub.png").is_file():
+                return self.send_file(BASE / "GitHub.png")
+            return self.out(302, b"", headers={"Location": "https://github.githubassets.com/favicons/favicon.png"})
+        if path == "/export.zip" and self._pname:
+            ws = self.ws()
+            if ws is None:
+                return self.json({"error": "Präsentation nicht gefunden"}, 404)
+            if not rate_ok(f"zip:{self.client_ip()}", 6, 60):
+                return self.json({"error": "Zu viele Anfragen"}, 429)
+            p, cfg = self.view_version(ws, q)
+            if q.get("v") and p is None:
+                return self.json({"error": "Version nicht verfügbar"}, 404)
+            return self.out(200, export_zip(ws, p, cfg, public=True), "application/zip",
+                            {"Content-Disposition": f'attachment; filename="{ws.name}.zip"'})
         if path == "/api/ping":
             ws = self.ws()
             return self.json({"praesi": True, "present": self.can_present(ws),
@@ -2451,12 +2499,13 @@ document.getElementById('ok').onclick = async () => {{
         if path == "/api/publish":
             return self.json({"published": FEED.load(ws.name)["published"], "can_manage": can_manage(ws, self._user)})
         if path == "/api/hooks":
-            f = ws.dir / "hooks.py"
-            ok = hooks_allowed(ws)
-            return self.json(dict(code=f.read_text("utf-8") if ok and f.exists() else "", error=ws.hooks.error if ok else HOOKS_OFF,
-                                  actions=sorted(ws.hooks.actions), events=sorted(ws.hooks.events),
-                                  every=[j["sec"] for j in ws.hooks.every_jobs], enabled=ok,
-                                  readonly=not (ok and is_admin(self._user))))
+            f, okf = ws.dir / "hooks.py", ws.dir / "hooks.ok.py"
+            code = f.read_text("utf-8") if f.exists() else ""
+            run = okf.read_text("utf-8") if okf.exists() else ""
+            diff = "\n".join(difflib.unified_diff(run.splitlines(), code.splitlines(), "bewilligt", "neu", lineterm=""))
+            return self.json(dict(code=code, error=ws.hooks.error, actions=sorted(ws.hooks.actions), events=sorted(ws.hooks.events),
+                                  every=[j["sec"] for j in ws.hooks.every_jobs], pending=code != run, diff=diff,
+                                  admin=is_admin(self._user), sha=hashlib.sha256(code.encode()).hexdigest()))
         if path == "/api/history":
             hid = (q.get("id") or [""])[0]
             idx = hist_index(ws)
@@ -2479,10 +2528,63 @@ document.getElementById('ok').onclick = async () => {{
             return self.json({"last": last, "events": evs})
         self.json({"error": "Unbekannt"}, 404)
  
+    def api_import(self, q):
+        self.close_connection = True
+        if not self.need_login():
+            return
+        admin = is_admin(self._user)
+        limit = (1500 if admin else int(num(WAKE.cfg.get("max_project_mb"), 1000))) * 1_000_000
+        size = int(self.headers.get("Content-Length") or 0)
+        lim = int(num(WAKE.cfg.get("max_projects"), 10))
+        me = user_ident(self._user)
+        if not 0 < size <= limit:
+            return self.json({"error": "Datei fehlt oder ist zu groß"}, 413)
+        self._body_read = True
+        data = self.rfile.read(size)
+        if not admin and lim and sum(load_access(PROJECTS / n)["owner"] == me for n in list_projects()) >= lim:
+            return self.json({"error": "Präsentations-Limit erreicht"}, 403)
+        name = project_name((q.get("name") or ["import"])[0])
+        try:
+            import_zip(data, name, me, limit)
+        except FileExistsError:
+            return self.json({"error": "Name schon vergeben"}, 409)
+        except (ValueError, KeyError, TypeError, zipfile.BadZipFile):
+            return self.json({"error": "Kein gültiger PRESENTER-Export (backup/project.json fehlt oder ist defekt)"}, 400)
+        return self.json({"name": name})
+
+    def api_rename(self):
+        ws = self.need_edit(ensure=False)
+        if ws is None:
+            return
+        if not can_manage(ws, self._user):
+            return self.json({"error": "Nur Ersteller und Admins dürfen umbenennen."}, 403)
+        old, new = ws.name, project_name(str(self.jbody().get("name") or ""))
+        with WS.lock:
+            if new.lower() == old.lower() or name_taken(new):
+                return self.json({"error": "Name schon vergeben"}, 409)
+            with ws.lock:
+                ws.hooks.every_jobs = []
+                (PROJECTS / old).rename(PROJECTS / new)
+            WS.items.pop(old, None)
+            if WS.default_name == old:
+                WS.default_name = new
+        if MX.enabled:
+            with MX.lock:
+                room = MX.state["rooms"].pop(old, None)
+                if room:
+                    MX.state["rooms"][new] = room
+            MX._save()
+        WAKE.set_project(self.headers, new)
+        return self.json({"name": new})
+
     # --- POST / PUT / DELETE
     def h_POST(self, path, q):
         if path == "/api/ping":
             return self.json({"praesi": True})
+        if path == "/api/import":
+            return self.api_import(q)
+        if path == "/api/rename":
+            return self.api_rename()
         if path == "/wake/start":
             return self.wake_start()
         if path == "/wake/trust":
@@ -2554,10 +2656,19 @@ document.getElementById('ok').onclick = async () => {{
             ws.hub.push({k: body[k] for k in ("t", "key", "action", "arg", "arg2", "text", "kind") if k in body})
             return self.json({"ok": True})
         if path == "/api/hooks":
-            if not (is_admin(self._user) and hooks_allowed(ws)):
-                return self.json({"error": "Python-Hooks führen Code auf dem Server aus – nur Administratoren dürfen sie bearbeiten."}, 403)
-            (ws.dir / "hooks.py").write_text(str(body.get("code", "")), "utf-8")
-            ws.hooks.load(ws.dir / "hooks.py")
+            f, okf = ws.dir / "hooks.py", ws.dir / "hooks.ok.py"
+            if not okf.exists():
+                okf.write_text("", "utf-8")
+            if "approve" in body:
+                if not is_admin(self._user):
+                    return self.json({"error": "Nur Admins dürfen bewilligen."}, 403)
+                data = f.read_bytes()
+                if hashlib.sha256(data.decode("utf-8").replace("\r\n", "\n").encode()).hexdigest() != body["approve"]:
+                    return self.json({"error": "Code wurde inzwischen geändert, bitte neu prüfen."}, 409)
+                okf.write_bytes(data)
+            else:
+                f.write_text(str(body.get("code", "")), "utf-8")
+            ws.hooks.load(f)
             return self.api_get(ws, "/api/hooks", {})
         if path == "/api/access":
             if not can_manage(ws, self._user):

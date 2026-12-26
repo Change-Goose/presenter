@@ -22,7 +22,10 @@
   <button id="remoteBtn" title="Handy-Fernbedienung">📱</button>
   <button id="accessBtn" title="Zugriff &amp; Einladungen">👥</button>
   <button id="exportBtn" title="Als statisches HTML exportieren">⬇ Export</button>
-  <a href="https://github.com/Change-Goose/presenter" target="_blank" rel="noopener">GitHub</a>
+  <button id="renameBtn" title="Adresse (Projektname) ändern">✎ Adresse</button>
+  <button id="importBtn" title="ZIP-Export importieren">⬆ Import</button><input id="importFile" type="file" accept=".zip" hidden>
+  <button id="pdfBtn" title="Gespeicherten Stand als PDF">PDF</button>
+  <a href="https://github.com/Change-Goose/presenter" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><img src="GitHub.png" alt="GitHub" width="20" height="20" style="display:block;filter:invert(1)"></a>
   <span id="wakeUser" title="Angemeldet über Wake" hidden></span>
   <a id="wakeOut" href="/wake/logout" title="Von Wake abmelden" hidden>⏻ Abmelden</a>
 </header>
@@ -52,6 +55,8 @@
   </div>
 </dialog>
 <style>
+  #top{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  #top>*{flex:none;white-space:nowrap} #top>.sp{flex:1 0 8px}
   #top a.logo{color:inherit;text-decoration:none}
   #top a.logo:hover{text-decoration:underline}
   #dangerZone{grid-column:1/-1;margin:1.6em 0 .6em;padding:.9em 1em;border:2px solid #ff3b5c;border-radius:8px;background:rgba(255,59,92,.08)}
@@ -200,6 +205,31 @@
     u.hidden = false;
     document.getElementById('wakeOut').hidden = false;
   }).catch(() => {});
+</script>
+<script>
+  (() => {
+    const $ = id => document.getElementById(id), go = n => location.replace('/editor?p=' + encodeURIComponent(n));
+    $('pdfBtn').onclick = () => window.open('/p/' + encodeURIComponent($('projSel').value) + '/print.html');
+    $('renameBtn').onclick = async () => {
+      const name = prompt('Neue Adresse (Buchstaben, Zahlen, - _). Alte Links funktionieren danach nicht mehr.', $('projSel').value);
+      if (!name) return;
+      await ensureSaved('switch');
+      const r = await fetch('/api/rename', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})}), j = await r.json();
+      if (r.ok) go(j.name); else alert(j.error);
+    };
+    $('importBtn').onclick = () => $('importFile').click();
+    $('importFile').onchange = async () => {
+      const file = $('importFile').files[0]; $('importFile').value = '';
+      if (!file) return;
+      let name = prompt('Name der importierten Präsentation', file.name.replace(/\.zip$/i, ''));
+      while (name) {
+        const r = await fetch('/api/import?name=' + encodeURIComponent(name), {method: 'POST', body: file}), j = await r.json().catch(() => ({}));
+        if (r.ok) { await ensureSaved('switch'); return go(j.name); }
+        if (r.status !== 409) return alert(j.error || 'Import fehlgeschlagen');
+        name = prompt('Name schon vergeben. Anderer Name:', name + '-2');
+      }
+    };
+  })();
 </script>
 </body>
 </html>

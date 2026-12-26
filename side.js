@@ -59,6 +59,8 @@
         const a = el('a', el('li', ul), v.label); a.href = v.id ? '?v=' + encodeURIComponent(v.id) : './'; if (v.id === cur) a.className = 'on';
       });
     }
+    const v = new URLSearchParams(location.search).get('v'), vq = v ? '?v=' + encodeURIComponent(v) : '';
+    const ex = el('p', box, ''); el('a', ex, 'ZIP exportieren').href = 'export.zip' + vq; ex.append('  '); el('a', ex, 'PDF').href = 'print.html' + vq;
     const nav = el('p', box); el('a', nav, 'Entdecken').href = '/entdecken'; nav.append('  '); el('a', nav, 'Gemerkt').href = '/gemerkt';
   }
   btn.onclick = async () => {
