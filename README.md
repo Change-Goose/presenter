@@ -1,71 +1,59 @@
-# PRÄSI – Präsentationen in HTML, gesteuert mit Python
+# PRESENTER
 
-Nur Python 3.9+ (Standardbibliothek).
-Instalation auf Linux PC mit APT
+**Professional Rendering Environment for Slides, Editing, Navigation, Teamwork, Export and Replay**
+
+Selbst gehostete Präsentationen in HTML, mit Editor im Browser und eigener Python-Logik.
+
+## Installation
+
 ```bash
-rm -rf ./install.sh && wget install.sh https://raw.githubusercontent.com/Change-Goose/wake/refs/heads/main/install.sh && chmod +x install.sh && sudo ./install.sh
-```
-Nutze am besten eine Domain von DuckDNS (duckdns.org) wenn sie erreichbarkeit aus dem Internet wollen!
-
-```bash
-python praesi.py                  # öffnet Projekt "demo" (wird beim ersten Start erzeugt)
-python praesi.py meinvortrag      # neues/anderes Projekt
-python praesi.py --host 0.0.0.0   # im WLAN erreichbar (Handy-Fernbedienung), Token wird angezeigt
-python praesi.py export demo      # statisches HTML nach projects/demo/export/
+rm -rf ./install.sh && wget https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/install.sh && chmod +x install.sh && sudo ./install.sh
 ```
 
-* Tipp: Präsentation in einem zweiten Fenster/auf dem Beamer öffnen – Änderungen im Editor erscheinen live.
+## Funktionen
 
-## Projektordner (`projects/<name>/`)
-| Datei | Inhalt |
-|---|---|
-| `project.json` | Folien, Elemente, Raster, Startfolie, Tastenbelegung, Spuren, Einstellungen |
-| `config.json` | Farbschemata (Hex nur hier!), Schriften – Folien nutzen nur Variablen (`var(--c-primary)` …) |
-| `hooks.py` | deine Python-Logik |
-| `media/` | Bilder, Videos, Audio, Schriften |
+### Folien und Editor
+- Editor im Browser mit Rückgängig, Wiederholen, Ebenen und Ausrichten
+- Texte, Bilder, Videos, Audio, Formen, eingebettete Webseiten und eigenes HTML
+- Folien im Raster, frei belegbare Tasten
+- Animationen, Übergänge und Dauer-Effekte
+- Farbschemata und Schriften, Medienverwaltung
+- Speichern und Änderungsverlauf
 
-Jede Folie wird vom Python-Renderer als eigene `slides/<id>.html` erzeugt.
+### Präsentieren
+- Player mit Folienübersicht, Notizen, Laserpointer, Zeichnen und Schwarzbild
+- Fernbedienung per Handy
+- Adresse je Präsentation: `/p/NAME/`
 
-## Features
-**Editor** – Text (mit `**fett**`, `*kursiv*`, Listen, `{{slide}}`, `{{total}}`, `{{clock}}`), Bild, Video, Audio, Formen (mit Verlauf), Web-Einbettung, eigenes HTML · Ebenen-Reihenfolge (▲▼, Sichtbarkeit, Sperren, Namen) · Ziehen/Skalieren/Drehen mit Einrasten · Undo/Redo · Duplizieren/Kopieren · Dateien per Drag & Drop · Eingangs-Animationen, Dauer-Effekte, **Einblend-Schritte** (Leertaste) · Sprechernotizen · Auto-Weiter pro Folie.
+### Teamarbeit
+- Anmeldung über Wake, Einladen weiterer Bearbeiter
+- Präsentationen umbenennen und löschen
+- Veröffentlichen, Entdecken, Likes und Dislikes, Merken
+- Matrix-Benachrichtigungen (optional)
 
-**Raster** – Folien per Drag & Drop in ein Gitter legen, ★ Startfolie, Ablage für Überlagerungen. Pfeiltasten bewegen sich im Raster; die Folien **wischen entgegen der Pfeilrichtung**; am Rand wackelt die Folie.
+### Python
+- Eigene Aktionen, Ereignisse und wiederkehrende Aufgaben in `hooks.py`
+- Alle Bearbeiter dürfen den Code ändern, ausgeführt wird er erst nach Bewilligung durch einen Admin
 
-**Tasten** – jede Taste/Kombination (Strg/Alt/Umschalt) frei belegbar, mehrere Aktionen pro Taste = Makro. Aktionen u. a.: Gehe zu Folie (z. B. `F` → Folie 7), Spur ein-/ausblenden (z. B. `H` → Video/Audio global in Dauerschleife), Überlagerung, Konfetti/Blitz, Farbschema wechseln, Foliengitter, Notizen + Timer, Laserpointer, Zeichnen, Blackout, Lautstärke, Python-Funktion …
+### Export und Import
+- PDF, ODP oder `presenter.<name>.zip`, auch für Zuschauer
+- Import der ZIP-Datei mit Namensprüfung
+- Statischer Export in einen Server-Ordner
 
-**Globale Spuren** – Audio/Video laufen über alle Folien (Video unter oder über den Folien, mit Ein-/Ausblenden). Für „unter den Folien“ den Folienhintergrund auf *Transparent* setzen.
+PDF und ODP verlieren Animationen und Python-Aktionen.
 
-**Design** – mehrere Farbschemata, live umschaltbar (`P`), eigene Schriften hochladbar.
+### Betrieb
+- Konfigurator mit Textoberfläche: `python3 configurate.py`
+- Automatisches HTTPS (selbst ausgestellt oder Let's Encrypt)
+- Auto-Update alle 4 Stunden mit Sicherung vorher, abschaltbar
+- Seiten für Impressum, Datenschutz und Nutzungsbedingungen (vor dem Betrieb ausfüllen)
 
-**Python (hooks.py)**
-```python
-from praesi import action, on, every
+## DuckDNS ist nativ integriert
 
-@action("zaehler")                       # Taste → "Python-Funktion ausführen" → zaehler
-def zaehler(ctx):
-    ctx.state["n"] = ctx.state.get("n", 0) + 1
-    ctx.set_text("Zähler", f"{ctx.state['n']}× gedrückt")   # Ebene mit diesem Namen
+Trage in `configurate.py` deine `….duckdns.org`-Domain und den DuckDNS-Token ein und aktiviere Let's Encrypt. PRESENTER setzt den nötigen DNS-Eintrag für das Zertifikat selbst, Port 80 muss dafür nicht offen sein. Ein zusätzliches certbot-Plugin brauchst du nicht.
 
-@on("slide_enter")                       # auch: "start", "reveal"
-def enter(ctx):
-    if ctx.slide["id"] == "finale": ctx.effect("confetti")
+Die IP-Adresse deiner Domain aktualisiert PRESENTER nicht. Dafür nutzt du einen DuckDNS-Updater oder deinen Router.
 
-@every(30)
-def tick(ctx): ctx.toast("30 s vorbei")
-```
-`ctx`: `slide`, `index`, `total`, `arg`, `state`, `goto()`, `move()`, `toast()`, `set_text()`, `track()`, `overlay()`, `effect()`, `palette()`, `key()`, `action()`, `reload()`.
+## Voraussetzungen
 
-## Sicherheit
-* Standard: nur lokal (`127.0.0.1`). Mit `--host 0.0.0.0` brauchen fremde Geräte für Editor, Fernbedienung und API ein **Token** (steht im Terminal). Hinter einem Reverse-Proxy (`X-Forwarded-For`) gilt nie „lokal“.
-* `hooks.py` läuft mit deinen Rechten – nur eigenen Code verwenden. Den Editor nie ungeschützt ins Internet stellen.
-* Hochgeladene Dateien: nur Bild/Video/Audio/Schrift; Medien werden mit `Content-Security-Policy: sandbox` ausgeliefert.
-
-## Export / Hosting
-`python praesi.py export <projekt>` (oder Editor → Export → ZIP) erzeugt eine eigenständige Seite. Sie läuft auf jedem Webserver (`python -m http.server`, nginx, …), z. B. unter deiner duckdns-Domain. Ohne Server entfallen Python-Aktionen und Fernbedienung. Notizen sind standardmäßig nicht im Export (Einstellung „Notizen in den Export aufnehmen“).
-
-## Standard-Tasten
-`←↑↓→` Raster · `Leertaste`/`Bild↓` weiter (erst Schritte, dann Folie) · `Bild↑` zurück · `Pos1` Start · `O` Gitter · `N` Notizen · `B`/`W` abdunkeln · `L` Laser · `D` zeichnen · `C` löschen · `M` stumm · `+`/`−` Lautstärke · `P` Farbschema · `A` Auto-Ablauf · `Esc` schließen · `?` Übersicht · `F2` Vollbild
-
-Demo zusätzlich: `F` Finale · `G` Überraschung · `H` Musik · `Z` Python-Zähler · `Y` Python-Gruß
-
-Editor-Kürzel: Strg+Z/Y · Strg+D/C/V · Entf · Pfeile (1 px, +Umschalt 10 px) · Bild↑/↓ Ebene · Doppelklick Text bearbeiten · Alt beim Ziehen = ohne Einrasten.
+Linux, Python 3.9 oder neuer (ohne pip-Pakete), `openssl`, für Let's Encrypt `certbot` und ein Wake-Server für die Anmeldung.
