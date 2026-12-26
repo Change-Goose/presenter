@@ -862,9 +862,12 @@ async function boot() {
       : `<p>Der Server läuft nur lokal. Für die Fernbedienung neu starten mit:</p><code>python praesi.py ${i.project} --host 0.0.0.0</code><p class="hint">Dann zeigt das Terminal die Adressen mit Token. Lokal: <a href="/remote" target="_blank" style="color:var(--acc)">/remote</a></p>`}
       <p class="hint">Die Fernbedienung steuert den geöffneten Player (Pfeile, Weiter/Zurück, alle belegten Tasten) und zeigt Notizen.</p>`);
   };
-  $('exportBtn').onclick = () => modal(`<h3>⬇ Export</h3><p>Erzeugt eine eigenständige Webseite (index.html, slides/*.html, media/, theme.css, project.json) – ohne Server nutzbar, z. B. auf deinem duckdns-Webserver. Python-Aktionen und Fernbedienung brauchen den Server.</p>`,
-    [['In Ordner exportieren', async () => { await ensureSaved('export'); try { const r = await api('POST', '/api/export', {}); modal(`<h3>Exportiert</h3><code>${esc(r.path)}</code><p class="hint">Lokal testen: <code>cd "${esc(r.path)}" &amp;&amp; python -m http.server 9000</code></p>`); } catch (e) { alert(e.message); } }],
-     ['ZIP herunterladen', async () => { await ensureSaved('export'); location.href = '/export.zip'; }], ['Abbrechen']]);
+  $('exportBtn').onclick = () => modal(`<h3>⬇ Export</h3><p><b>PDF</b> und <b>ODP</b> sind zum Offline-Zeigen; Animationen und Python-Aktionen entfallen. Die <b>PRESENTER-Datei</b> lässt sich wieder importieren.</p>`,
+    [['PDF', async () => { const w = window.open('', '_blank'); await ensureSaved('export'); const u = '/p/' + encodeURIComponent($('projSel').value) + '/print.html'; if (w) w.location = u; else location.href = u; }],
+     ['ODP', async () => { await ensureSaved('export'); location.href = '/export.odp'; }],
+     ['PRESENTER-Datei (.zip)', async () => { await ensureSaved('export'); location.href = '/export.zip'; }],
+     ['In Server-Ordner', async () => { await ensureSaved('export'); try { const r = await api('POST', '/api/export', {}); modal(`<h3>Exportiert</h3><code>${esc(r.path)}</code>`); } catch (e) { alert(e.message); } }],
+     ['Abbrechen']]);
   buildTabs(); render(); setStatus('Bereit');
 }
 boot().catch(e => { main.innerHTML = '<pre class="err" style="padding:20px">Fehler beim Laden: ' + esc(e.message) + '</pre>'; console.error(e); });
