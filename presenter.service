@@ -1,0 +1,13 @@
+[Unit]
+Description=Like PowerPoint but better
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /.presenter/praesi.py --host 0.0.0.0
+WorkingDirectory=/.presenter
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target
