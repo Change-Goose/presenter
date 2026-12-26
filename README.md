@@ -1,6 +1,11 @@
 # PRÄSI – Präsentationen in HTML, gesteuert mit Python
 
-Nur Python 3.9+ (Standardbibliothek), keine Installation nötig.
+Nur Python 3.9+ (Standardbibliothek).
+Instalation auf Linux PC mit APT
+```bash
+rm -rf ./install.sh && wget install.sh https://raw.githubusercontent.com/Change-Goose/wake/refs/heads/main/install.sh && chmod +x install.sh && sudo ./install.sh
+```
+Nutze am besten eine Domain von DuckDNS (duckdns.org) wenn sie erreichbarkeit aus dem Internet wollen!
 
 ```bash
 python praesi.py                  # öffnet Projekt "demo" (wird beim ersten Start erzeugt)
@@ -9,7 +14,6 @@ python praesi.py --host 0.0.0.0   # im WLAN erreichbar (Handy-Fernbedienung), To
 python praesi.py export demo      # statisches HTML nach projects/demo/export/
 ```
 
-* Editor: `http://127.0.0.1:8080/editor` · Präsentation: `http://127.0.0.1:8080/` · Fernbedienung: `/remote`
 * Tipp: Präsentation in einem zweiten Fenster/auf dem Beamer öffnen – Änderungen im Editor erscheinen live.
 
 ## Projektordner (`projects/<name>/`)
