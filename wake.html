@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wake</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0a22;color:#f0eeff;font:16px/1.5 "Courier New",monospace}
+  main{width:min(92vw,440px)} h1{display:flex;align-items:center;gap:.6rem;text-shadow:-2px 0 #ff3b5c,2px 0 #3d8bff}
+  h1 img{width:40px;image-rendering:pixelated} label{display:block;font-weight:700}
+  input{width:100%;font:inherit;color:inherit;background:#08061c;border:2px solid #9791cc;padding:.6em;margin:.3em 0 .9em}
+  button{font:inherit;font-weight:700;color:inherit;background:#1d1951;border:0;padding:.65em 1.2em;cursor:pointer;
+    box-shadow:-3px 0 0 #ff3b5c,3px 0 0 #3d8bff,0 0 0 2px #3dff9a}
+  #m{color:#ff3b5c;font-weight:700;min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+  <h1><img src="/wake/icon.png" alt="">Wake</h1>
+  <form id="f">
+    <label for="s" data-t="server">Wake-Server</label>
+    <input id="s" placeholder="wake-auth.duckdns.org" autocapitalize="none" spellcheck="false" required>
+    <label for="u" data-t="user">Nutzername</label>
+    <input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <button type="submit" data-t="go">Weiter</button>
+  </form>
+  <p id="m" role="status"></p>
+</main>
+<script>
+  const de = (navigator.language || 'en').startsWith('de');
+  const TX = {server: ['Wake-Server', 'Wake server'], user: ['Nutzername', 'Username'], go: ['Weiter', 'Continue'],
+              err: ['Server oder Name ungültig.', 'Invalid server or username.'],
+              blocked: ['Dieser Wake-Server ist hier gesperrt.', 'This Wake server is blocked here.'],
+              rate: ['Zu viele Versuche – bitte kurz warten.', 'Too many attempts – please wait.'],
+              unreachable: ['Wake-Server nicht erreichbar.', 'Wake server not reachable.']};
+  document.documentElement.lang = de ? 'de' : 'en';
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = TX[e.dataset.t][de ? 0 : 1]);
+  const q = new URLSearchParams(location.search);
+  if (q.get('server')) document.getElementById('s').value = q.get('server');
+  try { const last = localStorage.getItem('wake_server'); if (last && !q.get('server')) document.getElementById('s').value = last; } catch (e) {}
+  document.getElementById('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const server = document.getElementById('s').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    const r = await fetch('/wake/start', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({server, username: document.getElementById('u').value.trim()})});
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) { document.getElementById('m').textContent = (TX[['blocked', 'rate', 'unreachable'].includes(j.error) ? j.error : 'err'])[de ? 0 : 1]; return; }
+    try { localStorage.setItem('wake_server', server); } catch (e) {}
+    window.open(j.url, '_blank', 'noopener');   // neuer Tab; dieser Tab bekommt den Rücksprung
+  });
+</script>
+</body>
+</html>
