@@ -39,3 +39,5 @@ sudo wget -O version.txt https://raw.githubusercontent.com/Change-Goose/presente
 sudo wget -O wake.html https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/wake.html
 sudo wget wake.json https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/wake.json
 sudo wget tls.json https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/tls.json
+
+echo "we downloade more files"
