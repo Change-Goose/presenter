@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>PRÄSI Editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="theme.css" id="themeLink">
+<link rel="stylesheet" href="player.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body class="editor">
+<header id="top">
+  <b class="logo">PRÄSI</b>
+  <input id="title" title="Titel der Präsentation" spellcheck="false">
+  <nav id="tabs"></nav>
+  <span class="sp"></span>
+  <button id="undo" title="Rückgängig (Strg+Z)">↶</button>
+  <button id="redo" title="Wiederholen (Strg+Y)">↷</button>
+  <span id="status">…</span>
+  <select id="projSel" title="Projekt wechseln"></select>
+  <button id="preview" class="primary" title="Aktuelle Folie im Player öffnen">▶ Vorschau</button>
+  <button id="remoteBtn" title="Handy-Fernbedienung">📱</button>
+  <button id="exportBtn" title="Als statisches HTML exportieren">⬇ Export</button>
+</header>
+<main id="main"></main>
+<div id="modal" hidden></div>
+<script src="shared.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
