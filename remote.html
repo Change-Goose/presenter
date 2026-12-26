@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>PRESENTER Fernbedienung</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#0f1118;color:#eef;font:16px system-ui,sans-serif;padding:12px;padding-bottom:40px}
+#top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+#name{font-weight:700;font-size:20px}#pos{color:#9ab}
+#notes{background:#171a26;border-radius:12px;padding:10px 12px;min-height:64px;max-height:26vh;overflow:auto;white-space:pre-wrap;color:#cde;font-size:15px;margin-bottom:12px}
+button{font:inherit;color:#fff;background:#252a3d;border:0;border-radius:14px;padding:14px 10px;touch-action:manipulation}
+button:active{background:#4a62ff;transform:scale(.97)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.pad button{font-size:30px;padding:20px 0}
+.pad .mid{background:#3a4fd0;font-size:20px}
+.wide{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.wide button{font-size:20px;padding:22px 0}
+.wide .go{background:#3a4fd0}
+#binds{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#binds button{font-size:14px;text-align:left;display:flex;gap:8px;align-items:center;padding:10px}
+kbd{background:#0f1118;border-radius:6px;padding:1px 7px;font:600 13px ui-monospace,monospace}
+#msg{color:#f88;text-align:center;font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<div id="top"><span id="name">…</span><span id="pos"></span></div>
+<div id="notes">Verbinde …</div>
+<div class="pad">
+  <span></span><button data-a="move" data-g="up">▲</button><span></span>
+  <button data-a="move" data-g="left">◀</button><button class="mid" data-a="advance">Weiter</button><button data-a="move" data-g="right">▶</button>
+  <span></span><button data-a="move" data-g="down">▼</button><span></span>
+</div>
+<div class="wide"><button data-a="back">⟵ Zurück</button><button class="go" data-a="advance">Weiter ⟶</button></div>
+<div id="binds"></div>
+<div id="msg"></div>
+<script src="shared.js"></script>
+<script>
+const send = b => fetch('api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+  .then(r => { if (!r.ok) throw 0; msg.textContent = ''; if (navigator.vibrate) navigator.vibrate(15); }).catch(() => msg.textContent = 'Kein Zugriff – Link mit ?token=… öffnen');
+const $ = id => document.getElementById(id), msg = $('msg');
+document.querySelectorAll('.pad button,.wide button').forEach(b => b.onclick = () => send({ t: 'action', action: b.dataset.a, arg: b.dataset.g || '' }));
+let P = null;
+async function loadProject() {
+  P = await (await fetch('project.json?' + Date.now())).json();
+  const box = $('binds'); box.innerHTML = '';
+  const seen = new Set();
+  P.bindings.forEach(b => {
+    if (['move', 'advance', 'back'].includes(b.action) || seen.has(b.key)) return;
+    seen.add(b.key);
+    const all = P.bindings.filter(x => x.key === b.key);
+    const label = all.map(x => {
+      let a = x.arg;
+      if (['goto', 'overlay'].includes(x.action)) a = (P.slides.find(s => s.id === x.arg) || {}).name || x.arg;
+      if (x.action.startsWith('track_')) a = (P.tracks.find(t => t.id === x.arg) || {}).name || x.arg;
+      return (P._actions[x.action] || x.action) + (a ? ': ' + a : '');
+    }).join(' + ');
+    const el = document.createElement('button'); el.innerHTML = `<kbd>${esc(prettyKey(b.key))}</kbd><span>${esc(label)}</span>`;
+    el.onclick = () => send({ t: 'key', key: b.key }); box.append(el);
+  });
+}
+async function poll() {
+  try {
+    const s = await (await fetch('api/state')).json();
+    $('name').textContent = s.name || s.title || '—';
+    $('pos').textContent = s.index ? `${s.index} / ${s.total}` : '';
+    $('notes').textContent = s.notes || (s.slide ? '(keine Notizen)' : 'Warte auf den Player …');
+  } catch (e) { $('notes').textContent = 'Keine Verbindung'; }
+}
+loadProject().catch(() => msg.textContent = 'Projekt konnte nicht geladen werden');
+setInterval(poll, 800); poll();
+</script>
+</body>
+</html>

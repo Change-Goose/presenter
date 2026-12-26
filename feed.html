@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRESENTER</title>
+<link rel="stylesheet" href="/seiten.css">
+</head>
+<body>
+<main>
+  <p><a href="/">Startseite</a></p>
+  <h1 id="head"></h1>
+  <div class="sort">
+    <select id="key" aria-label="Sortieren nach">
+      <option value="created">Erstellungsdatum</option><option value="name">Name</option><option value="owner">Ersteller</option>
+      <option value="slides">Folienanzahl</option><option value="up">+ Likes</option><option value="down">− Dislikes</option><option value="score"># Beliebtheit</option>
+    </select>
+    <button id="dir"></button>
+  </div>
+  <ul id="list"></ul>
+  <p id="msg" role="status">Wird geladen …</p>
+</main>
+<script>
+  const $ = id => document.getElementById(id), saved = location.pathname === '/gemerkt';
+  let items = [], desc = true, st = {};
+  try { st = JSON.parse(localStorage.getItem('praesi_store')) || {}; } catch (e) {}
+  $('head').textContent = document.title = saved ? 'Gemerkt' : 'Entdecken';
+  function render() {
+    const k = $('key').value;
+    $('dir').textContent = desc ? 'Absteigend' : 'Aufsteigend';
+    const cmp = (a, b) => typeof a[k] === 'number' ? a[k] - b[k] : String(a[k]).localeCompare(String(b[k]), 'de', { sensitivity: 'base' });
+    $('list').textContent = '';
+    [...items].sort((a, b) => desc ? cmp(b, a) : cmp(a, b)).forEach(i => {
+      const li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('small'), v = (st.votes || {})[i.name];
+      a.href = '/p/' + i.name + '/'; a.textContent = i.title;
+      s.textContent = `${i.name}, von ${i.owner}, ${new Date(i.created).toLocaleDateString('de-DE')}, ${i.slides} Folien, + ${i.up}, − ${i.down}, # ${i.score}`
+        + (v ? `, deine Stimme: ${v > 0 ? '+' : '−'}` : '');
+      li.append(a, s); $('list').append(li);
+    });
+    $('msg').textContent = items.length ? '' : saved ? 'Noch nichts gemerkt. Öffne eine Präsentation und drücke in der Seitenleiste auf „Merken“.' : 'Noch nichts veröffentlicht.';
+  }
+  $('key').onchange = render;
+  $('dir').onclick = () => { desc = !desc; render(); };
+  fetch('/api/feed' + (saved ? '?names=' + encodeURIComponent((st.saved || []).join(',')) : ''), { cache: 'no-store' })
+    .then(r => r.json()).then(j => { items = j.items; render(); }).catch(() => { $('msg').textContent = 'Laden fehlgeschlagen. Bitte Seite neu laden.'; });
+</script>
+</body>
+</html>

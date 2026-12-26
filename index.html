@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Präsentation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="player.css">
+</head>
+<body class="player">
+<script src="shared.js"></script>
+<script src="player.js"></script>
+<style>
+  /* „PRESENTER“ oben rechts: erscheint bei Mausbewegung/Berührung, sonst unsichtbar (stört die Präsentation nicht) */
+  #legalBadge{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:2147483000;
+    padding:3px 10px;font:700 12px/1.5 system-ui,sans-serif;letter-spacing:.12em;color:#fff;background:rgba(0,0,0,.5);
+    border-radius:999px;text-decoration:none;opacity:0;pointer-events:none;transition:opacity .25s}
+  #legalBadge.on,#legalBadge:focus-visible{opacity:.85;pointer-events:auto}
+  #legalBadge:hover{opacity:1}
+</style>
+<script>
+  // Link zu Impressum/Datenschutz/…; nur sichtbar, wenn die Seite von praesi.py kommt (nicht im statischen Export)
+  (() => {
+    let el, t;
+    const show = () => { if (!el) return; el.classList.add('on'); clearTimeout(t); t = setTimeout(() => el.classList.remove('on'), 2500); };
+    const mount = () => {
+      el = document.createElement('a');
+      el.id = 'legalBadge'; el.href = '/legal'; el.target = '_blank'; el.rel = 'noopener';
+      el.textContent = 'PRESENTER'; el.title = 'Impressum, Datenschutz & mehr';
+      // Ein Klick darauf soll die Folie nicht weiterschalten
+      ['click', 'mousedown', 'pointerdown', 'dblclick', 'auxclick', 'contextmenu', 'touchstart'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+      document.body.appendChild(el);
+      new MutationObserver(() => { if (!el.isConnected) document.body.appendChild(el); }).observe(document.body, {childList: true});
+      ['mousemove', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, show, {passive: true}));
+      show();
+    };
+    fetch('/api/ping', {cache: 'no-store'}).then(r => r.ok ? r.json() : null)
+      .then(j => {
+        if (!j || j.praesi !== true) return;
+        mount();
+        const q = new URLSearchParams(location.search);
+        if (location.pathname.startsWith('/p/') && !q.has('preview') && !q.has('draft')) {
+          const s = document.createElement('script'); s.src = 'side.js'; document.body.appendChild(s);
+        }
+      }).catch(() => {});
+  })();
+</script>
+</body>
+</html>

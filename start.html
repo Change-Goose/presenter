@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRESENTER</title>
+<link rel="stylesheet" href="/seiten.css">
+</head>
+<body>
+<main>
+  <h1>PRESENTER</h1>
+  <p id="fehlt" role="status"></p>
+  <div class="wahl"><span>Veröffentlichte Präsentationen ansehen</span><a class="btn" href="/entdecken">Entdecken</a></div>
+  <div class="wahl"><span>Deine gemerkten Präsentationen</span><a class="btn" href="/gemerkt">Gemerkt</a></div>
+  <div class="wahl"><span>Eigene Präsentationen bearbeiten</span><a class="btn" href="/wake">Anmelden</a></div>
+  <div class="wahl"><label for="name">Zu einer bestimmten Präsentation</label>
+    <form id="go"><input id="name" required autocapitalize="none" spellcheck="false" placeholder="Name"><button>Öffnen</button></form></div>
+  <p><a href="/legal">Impressum &amp; Datenschutz</a> · <a href="https://github.com/Change-Goose/presenter" target="_blank" rel="noopener">GitHub</a></p>
+</main>
+<script>
+  const f = new URLSearchParams(location.search).get('fehlt');
+  if (f) document.getElementById('fehlt').textContent = 'Die Präsentation „' + f + '“ gibt es nicht.';
+  document.getElementById('go').onsubmit = e => {
+    e.preventDefault();
+    const n = document.getElementById('name').value.trim().replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    if (n) location.href = '/p/' + n + '/';
+  };
+</script>
+</body>
+</html>

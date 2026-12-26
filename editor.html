@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>PRESENTER Editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="theme.css" id="themeLink">
+<link rel="stylesheet" href="player.css">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body class="editor">
+<header id="top">
+  <a class="logo" href="/legal" target="_blank" rel="noopener" title="Impressum, Datenschutz &amp; mehr">PRESENTER</a>
+  <input id="title" title="Titel der Präsentation" spellcheck="false">
+  <nav id="tabs"></nav>
+  <span class="sp"></span>
+  <button id="undo" title="Rückgängig (Strg+Z)">↶</button>
+  <button id="redo" title="Wiederholen (Strg+Y)">↷</button>
+  <span id="status">…</span>
+  <select id="projSel" title="Projekt wechseln"></select>
+  <button id="preview" class="primary" title="Aktuelle Folie im Player öffnen">▶ Vorschau</button>
+  <button id="remoteBtn" title="Handy-Fernbedienung">📱</button>
+  <button id="accessBtn" title="Zugriff &amp; Einladungen">👥</button>
+  <button id="exportBtn" title="Als statisches HTML exportieren">⬇ Export</button>
+  <a href="https://github.com/Change-Goose/presenter" target="_blank" rel="noopener">GitHub</a>
+  <span id="wakeUser" title="Angemeldet über Wake" hidden></span>
+  <a id="wakeOut" href="/wake/logout" title="Von Wake abmelden" hidden>⏻ Abmelden</a>
+</header>
+<main id="main"></main>
+<div id="modal" hidden></div>
+<dialog id="accessDlg">
+  <h3 id="accTitle">Zugriff</h3>
+  <p class="accHint">Ansehen darf jeder, der den Link kennt – in „Entdecken“ erscheint die Präsentation nur, wenn sie veröffentlicht ist.</p>
+  <div class="accRow"><input id="accLink" readonly><button id="accCopy" type="button">Kopieren</button></div>
+  <h4>Bearbeiten dürfen</h4>
+  <ul id="accList"></ul>
+  <div id="accInviteBox">
+    <div class="accRow"><input id="accUser" placeholder="wake-nutzername@wake-server" autocapitalize="none" spellcheck="false">
+    <button id="accInvite" type="button">Einladen</button></div>
+  </div>
+  <p id="accMsg" role="status"></p>
+  <div class="accRow end"><button id="accClose" type="button">Schließen</button></div>
+</dialog>
+<dialog id="delDlg">
+  <h3>Präsentation löschen?</h3>
+  <p id="delText"></p>
+  <p class="delWarn">Alle Folien, hochgeladenen Dateien und Einstellungen werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</p>
+  <p id="delMsg" role="status"></p>
+  <div class="delRow">
+    <button id="delCancel" type="button" autofocus>Abbrechen</button>
+    <button id="delOk" type="button">Endgültig löschen</button>
+  </div>
+</dialog>
+<style>
+  #top a.logo{color:inherit;text-decoration:none}
+  #top a.logo:hover{text-decoration:underline}
+  #dangerZone{grid-column:1/-1;margin:1.6em 0 .6em;padding:.9em 1em;border:2px solid #ff3b5c;border-radius:8px;background:rgba(255,59,92,.08)}
+  #dangerZone h4{margin:0 0 .3em;color:#ff3b5c} #dangerZone p{margin:.2em 0 .7em;opacity:.8;font-size:.9em}
+  #dangerZone button,#delDlg button{font:inherit;font-weight:700;padding:.5em 1em;border-radius:6px;cursor:pointer;color:inherit;
+    background:transparent;border:2px solid var(--c-muted,#8b95b5)}
+  #dangerZone button,#delOk{border-color:#ff3b5c;color:#ff6b84} #delOk{background:#ff3b5c;color:#fff}
+  #dangerZone button:hover{background:rgba(255,59,92,.18)} #delOk:hover{filter:brightness(1.1)}
+  #delDlg button:disabled{opacity:.5;cursor:default}
+  #dangerMsg,#delMsg{min-height:1.3em;margin:.5em 0 0;color:var(--c-accent,#ffcf5c)}
+  #delDlg{width:min(92vw,460px);border:2px solid #ff3b5c;border-radius:12px;padding:1.1em 1.3em;
+    background:var(--c-background,#0e1320);color:var(--c-text,#eef2ff);font:inherit}
+  #delDlg::backdrop{background:rgba(0,0,0,.65)} #delDlg h3{margin:.2em 0 .5em;color:#ff6b84}
+  #delDlg .delWarn{opacity:.8;font-size:.9em} #delDlg .delRow{display:flex;justify-content:flex-end;gap:.6em;margin-top:1em}
+  #accessDlg{width:min(92vw,520px);border:2px solid var(--c-primary,#7aa2ff);border-radius:12px;padding:1.1em 1.3em;
+    background:var(--c-background,#0e1320);color:var(--c-text,#eef2ff);font:inherit}
+  #accessDlg::backdrop{background:rgba(0,0,0,.6)}
+  #accessDlg h3,#accessDlg h4{margin:.2em 0 .4em} #accessDlg .accHint{margin:.2em 0 .8em;opacity:.75;font-size:.9em}
+  #accessDlg .accRow{display:flex;gap:.5em;margin:.4em 0} #accessDlg .accRow.end{justify-content:flex-end;margin-top:1em}
+  #accessDlg input{flex:1;min-width:0;font:inherit;padding:.45em .6em;color:inherit;background:transparent;
+    border:1px solid var(--c-muted,#8b95b5);border-radius:6px}
+  #accessDlg ul{list-style:none;margin:.2em 0 .6em;padding:0}
+  #accessDlg li{display:flex;justify-content:space-between;align-items:center;gap:.5em;padding:.3em 0;border-bottom:1px solid rgba(128,128,128,.25)}
+  #accessDlg li small{opacity:.7} #accMsg{min-height:1.4em;margin:.4em 0 0;color:var(--c-accent,#ffcf5c)}
+</style>
+<script src="shared.js"></script>
+<script src="editor.js"></script>
+<script>
+  // Zugriff & Einladungen (Ersteller lädt andere per name@wake-server zum Bearbeiten ein)
+  (() => {
+    const $ = id => document.getElementById(id), dlg = $('accessDlg');
+    let info = null;
+    const say = t => { $('accMsg').textContent = t || ''; };
+    function render() {
+      if (!info) return;
+      $('accTitle').textContent = 'Zugriff: ' + info.name;
+      $('accLink').value = info.view_url;
+      const ul = $('accList'); ul.textContent = '';
+      const add = (who, note, removable) => {
+        const li = document.createElement('li'), l = document.createElement('span');
+        l.textContent = who + ' ';
+        const sm = document.createElement('small'); sm.textContent = note; l.appendChild(sm); li.appendChild(l);
+        if (removable) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.title = 'Zugriff entziehen';
+          b.onclick = () => send('remove', who); li.appendChild(b); }
+        ul.appendChild(li);
+      };
+      if (info.owner) add(info.owner, '(Ersteller)', false); else add('Administratoren', '(Projekt ohne Ersteller)', false);
+      info.editors.forEach(e => add(e, '(eingeladen)', info.can_manage));
+      $('accInviteBox').hidden = !info.can_manage;
+      if (!info.can_manage) say('Nur der Ersteller kann einladen.');
+    }
+    async function load() {
+      const r = await fetch('/api/access', {cache: 'no-store'});
+      info = r.ok ? await r.json() : null;
+      if (!info) say('Zugriffsliste konnte nicht geladen werden.');
+      render();
+    }
+    async function send(op, user) {
+      say('');
+      const r = await fetch('/api/access', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({op, user})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { say(j.error || 'Fehlgeschlagen.'); return; }
+      info = j; render();
+      if (op === 'invite') { $('accUser').value = ''; say('Eingeladen – die Person kann nach der Wake-Anmeldung bearbeiten.'); }
+    }
+    $('accessBtn').onclick = async () => { say(''); await load(); dlg.showModal(); };
+    $('accClose').onclick = () => dlg.close();
+    $('accInvite').onclick = () => send('invite', $('accUser').value.trim());
+    $('accUser').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('accInvite').click(); } });
+    $('accCopy').onclick = async () => { try { await navigator.clipboard.writeText($('accLink').value); say('Link kopiert.'); } catch (e) { $('accLink').select(); } };
+  })();
+
+  // Präsentation löschen (Einstellungen -> Gefahrenzone, mit Sicherheitsabfrage)
+  (() => {
+    const $ = id => document.getElementById(id), main = $('main'), dlg = $('delDlg');
+    const FIRST = 'Übergangsdauer (ms)', LAST = 'Notizen in den Export aufnehmen';   // erstes/letztes Feld der Einstellungen
+    const realFetch = window.fetch.bind(window), realBeacon = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
+    let frozen = false, busy = false, info = null;
+    // Nach dem Löschen darf der Editor nichts mehr speichern (sonst landen alte Daten in einer anderen Präsentation)
+    window.fetch = (u, o) => (frozen && String((o && o.method) || 'GET').toUpperCase() !== 'GET')
+      ? Promise.resolve(new Response('{"ok":true}', {status: 200, headers: {'Content-Type': 'application/json'}})) : realFetch(u, o);
+    if (realBeacon) navigator.sendBeacon = (...a) => frozen ? true : realBeacon(...a);
+
+    const zone = document.createElement('section');
+    zone.id = 'dangerZone';
+    zone.innerHTML = '<h4>Gefahrenzone</h4><p>Diese Präsentation mit allen Folien und Dateien endgültig löschen.</p>' +
+      '<button id="delOpen" type="button">Präsentation löschen…</button><p id="dangerMsg" role="status"></p>';
+
+    function labelEl(txt) {
+      if (!main) return null;
+      const w = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) if (n.nodeValue.trim() === txt) return n.parentElement;
+      return null;
+    }
+    function inject() {
+      const a = labelEl(FIRST), b = labelEl(LAST);
+      if (!a || !b) return;
+      let c = a; while (c && !c.contains(b)) c = c.parentElement;
+      if (!c || c === a) return;
+      if (zone.parentElement === c && c.lastElementChild === zone) return;
+      c.appendChild(zone);
+    }
+    let queued = false;
+    const schedule = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; inject(); }); };
+    if (main) new MutationObserver(schedule).observe(main, {childList: true, subtree: true});
+    schedule();
+
+    zone.addEventListener('click', async e => {
+      if (e.target.id !== 'delOpen') return;
+      const msg = $('dangerMsg'); msg.textContent = '';
+      try {
+        const r = await realFetch('/api/access', {cache: 'no-store'});
+        info = r.ok ? await r.json() : null;
+      } catch (err) { info = null; }
+      if (!info) { msg.textContent = 'Konnte nicht geprüft werden – bitte Seite neu laden.'; return; }
+      if (!info.can_manage) { msg.textContent = 'Nur der Ersteller darf diese Präsentation löschen.'; return; }
+      $('delText').textContent = '';
+      $('delText').append('Soll die Präsentation ', Object.assign(document.createElement('b'), {textContent: '„' + info.name + '“'}), ' wirklich gelöscht werden?');
+      $('delMsg').textContent = '';
+      $('delOk').disabled = $('delCancel').disabled = false;
+      dlg.showModal(); $('delCancel').focus();
+    });
+    $('delCancel').onclick = () => { if (!busy) dlg.close(); };
+    dlg.addEventListener('cancel', e => { if (busy) e.preventDefault(); });
+    $('delOk').onclick = async () => {
+      if (busy || !info) return;
+      busy = true; frozen = true;
+      $('delOk').disabled = $('delCancel').disabled = true; $('delMsg').textContent = 'Wird gelöscht …';
+      let j = {}, ok = false;
+      try {
+        const r = await realFetch('/api/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({confirm: info.name})});
+        j = await r.json().catch(() => ({})); ok = r.ok && j.ok;
+      } catch (err) { j = {error: 'Keine Verbindung zum Server.'}; }
+      if (ok) { window.dispatchEvent(new Event('praesi:discard')); location.replace('/editor'); return; }     // der Server wählt danach eine andere (oder neue) Präsentation
+      busy = false; frozen = false;
+      $('delOk').disabled = $('delCancel').disabled = false;
+      $('delMsg').textContent = j.error || 'Löschen fehlgeschlagen.';
+    };
+  })();
+
+  // Wake-Anzeige: wer ist angemeldet? (/wake/me kommt von praesi.py)
+  fetch('/wake/me', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.user) return;
+    const u = document.getElementById('wakeUser');
+    u.textContent = '👤 ' + j.user.username + '@' + j.user.server;
+    u.hidden = false;
+    document.getElementById('wakeOut').hidden = false;
+  }).catch(() => {});
+</script>
+</body>
+</html>

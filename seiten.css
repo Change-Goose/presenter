@@ -1,0 +1,12 @@
+body{margin:0;min-height:100vh;background:#0c0a22;color:#f0eeff;font:16px/1.6 'Courier New',monospace}
+main{max-width:760px;margin:0 auto;padding:2em 1.2em}
+h1{margin:0 0 1em;letter-spacing:.08em} a{color:#3d8bff}
+.wahl{display:flex;justify-content:space-between;align-items:center;gap:1em;flex-wrap:wrap;padding:1em 0;border-bottom:1px solid #2b2670}
+.btn,button,select,input{font:inherit;color:#f0eeff;background:#1d1951;border:0;border-radius:4px;padding:.55em 1em}
+.btn,button{font-weight:700;cursor:pointer;text-decoration:none;box-shadow:-3px 0 0 #ff3b5c,3px 0 0 #3d8bff}
+input{border:2px solid #3d8bff;min-width:0;flex:1}
+:focus-visible{outline:2px solid #3dff9a;outline-offset:3px}
+form{display:flex;gap:.8em;flex:1 1 100%}
+ul{list-style:none;padding:0} li{padding:.9em 0;border-bottom:1px solid #2b2670;overflow-wrap:anywhere}
+li a{font-weight:800;font-size:1.15em} li small{display:block;opacity:.75}
+.sort{display:flex;gap:.8em;flex-wrap:wrap}
