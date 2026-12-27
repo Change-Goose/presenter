@@ -70,6 +70,7 @@ sudo wget -O nutzungsbedingungen https://raw.githubusercontent.com/Change-Goose/
 sudo wget -O /etc/systemd/system/presenter.service https://raw.githubusercontent.com/Change-Goose/wake/refs/heads/main/presenter.service
 
 sudo systemctl daemon-reload
+sudo systemctl unmask presenter.service
 systemctl enable presenter.service
 sudo systemctl restart presenter.service
 
@@ -80,6 +81,7 @@ python3 configurate.py
 python3 matrix_setup.py
 
 sudo systemctl daemon-reload
+sudo systemctl unmask presenter.service
 systemctl enable presenter.service
 sudo systemctl restart presenter.service
 
