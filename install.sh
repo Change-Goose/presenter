@@ -67,7 +67,7 @@ sudo wget -O datenschutz.html https://raw.githubusercontent.com/Change-Goose/pre
 sudo wget -O impressum.html https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/impressum.html
 sudo wget -O nutzungsbedingungen https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/nutzungsbedingungen
 
-sudo wget -O /etc/systemd/system/presenter.service https://raw.githubusercontent.com/Change-Goose/wake/refs/heads/main/presenter.service
+sudo wget -O /etc/systemd/system/presenter.service https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/presenter.service
 
 sudo systemctl daemon-reload
 sudo systemctl unmask presenter.service
