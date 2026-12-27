@@ -102,4 +102,4 @@ echo "Reade please the whole text that are comming after you configurated presen
 echo "if you changed the 3 files in /.presenter/legal execute the command"
 echo "sudo systemctl restart presenter.services"
 
-echo "this is line 100"
+echo "this is line 105"
