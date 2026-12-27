@@ -287,7 +287,46 @@ def legal():
         i += 1
 
 
+def clone_allow():
+    """Alter Server: Token erzeugen, mit dem ein neuer Server alles kopieren darf."""
+    import os, secrets
+    from pathlib import Path
+    f = Path(__file__).resolve().parent / "clone.token"
+    f.touch(mode=0o600)
+    f.write_text(secrets.token_urlsafe(32), "utf-8")
+    if hasattr(os, "chown"):
+        os.chown(f, f.parent.stat().st_uid, f.parent.stat().st_gid)
+    print("Token:", f.read_text("utf-8"), "\nNach dem Umzug die Datei clone.token löschen.")
+
+
+def clone():
+    """Neuer Server: alle Projekte vom alten holen. Vorhandene bleiben unverändert."""
+    import io, urllib.request, zipfile
+    from pathlib import Path
+    url = input("URL des alten Servers (Enter = nicht klonen): ").strip().rstrip("/")
+    if not url:
+        return
+    token = input("Token vom alten Server: ").strip()
+    d = Path(__file__).resolve().parent / "projects"
+    try:
+        req = urllib.request.Request(url + "/api/clone", headers={"X-Clone-Token": token})
+        with urllib.request.urlopen(req, timeout=300) as r:
+            z = zipfile.ZipFile(io.BytesIO(r.read()))
+    except (OSError, ValueError, zipfile.BadZipFile) as e:
+        print("Klonen fehlgeschlagen:", e)
+        return
+    d.mkdir(exist_ok=True)
+    old = {p.name for p in d.iterdir()}
+    names = [n for n in z.namelist() if n.split("/")[0] not in old]
+    z.extractall(d, names)
+    print(len({n.split("/")[0] for n in names}), "Projekte kopiert.")
+
+
 if __name__ == "__main__":
+    import sys
+    if "--klon-freigeben" in sys.argv:
+        sys.exit(clone_allow())
     main()
+    clone()
     if input("Rechtliche Angaben ausfüllen? [j/N] ").lower() == "j":
         legal()

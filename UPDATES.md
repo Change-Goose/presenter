@@ -1,3 +1,9 @@
+## 1.2.0
+- Voller Name auf „Entdecken“ und „Gemerkt“
+- PDF nur noch unter „Export“
+- 🎨 in der Editor-Leiste wechselt das Farbschema
+- Serverumzug: Projekte beim Konfigurieren von einem anderen Server klonen
+
 ## 1.1.0
 - Voller Name auf Startseite und Rechtsseiten
 - „Präsentation erstellen“ auf der Startseite

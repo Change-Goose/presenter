@@ -24,6 +24,7 @@ MATRIX:        OPTIONAL – matrix.py + matrix.config (neben praesi.py): pro Pr�
 RECHTLICHES:   /legal (Impressum, Datenschutz, Nutzungsbedingungen) – Texte liegen als legal/*.html neben praesi.py und
                müssen vor dem öffentlichen Betrieb angepasst werden (beim ersten Start entsteht eine Vorlage).
 """
+import hmac
 import odp
 import updater
 import difflib
@@ -2272,6 +2273,20 @@ document.getElementById('ok').onclick = async () => {{
                 self.wfile.write(chunk)
                 left -= len(chunk)
  
+    def send_clone(self):
+        """Alle Projekte als ZIP, nur mit dem Token aus clone.token."""
+        f = BASE / "clone.token"
+        token = f.read_text("utf-8").strip() if f.is_file() else ""
+        given = self.headers.get("X-Clone-Token", "")
+        if not token or not hmac.compare_digest(token.encode(), given.encode()):
+            return self.out(404, "Nicht gefunden")
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for p in PROJECTS.rglob("*"):
+                if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts:
+                    z.write(p, p.relative_to(PROJECTS).as_posix())
+        self.out(200, buf.getvalue(), "application/zip", {"Cache-Control": "no-store"})
+
     def route(self, method):
         try:
             u = urlparse(self.path)
@@ -2287,6 +2302,8 @@ document.getElementById('ok').onclick = async () => {{
                 path = m.group(2)
                 if path.startswith(("/wake", "/editor", "/remote")):
                     return self.out(404, "Nicht gefunden")
+            if path == "/api/clone" and method == "GET":
+                return self.send_clone()
             getattr(self, "h_" + method)(path, q)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, ssl.SSLError):
             pass
