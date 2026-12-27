@@ -40,6 +40,9 @@ sudo wget -O wake.html https://raw.githubusercontent.com/Change-Goose/presenter/
 sudo wget wake.json https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/wake.json
 sudo wget tls.json https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/tls.json
 
+sudo rm -rf ./wake.json.*
+sudo rm -rf ./tls.json.*
+
 echo "we downloade more files"
 
 cd ./web
