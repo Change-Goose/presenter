@@ -24,6 +24,8 @@ MATRIX:        OPTIONAL – matrix.py + matrix.config (neben praesi.py): pro Pr�
 RECHTLICHES:   /legal (Impressum, Datenschutz, Nutzungsbedingungen) – Texte liegen als legal/*.html neben praesi.py und
                müssen vor dem öffentlichen Betrieb angepasst werden (beim ersten Start entsteht eine Vorlage).
 """
+import odp
+import updater
 import difflib
 import argparse, copy, datetime, html, io, json, math, mimetypes, os, re, secrets
 import shlex, shutil, socket, subprocess, sys, threading, time, traceback, wave, zipfile
@@ -1121,7 +1123,7 @@ def demo_project():
         S("titel", "Titel", (0, 0), [
             E("shape", kind="ellipse", x=1180, y=-200, w=1000, h=1000, fill="accent", opacity=0.18, anim=an("zoom", 0, 1400)),
             E("shape", x=160, y=330, w=160, h=14, fill="accent", anim=an("wipe", 200, 800)),
-            E("text", text="PRESENTER", x=150, y=360, w=1400, h=260, size=230, weight="800", font="heading", anim=an("up", 100, 900)),
+            E("text", text="PRESENTER", x=150, y=360, w=1400, h=260, size=180, weight="800", font="heading", anim=an("up", 100, 900)),
             E("text", text="Präsentationen in HTML – gesteuert mit Python", x=160, y=640, w=1400, h=140, size=58, color="muted", anim=an("fade", 600)),
             E("text", text="Pfeiltasten = im Raster bewegen  ·  Leertaste = weiter  ·  ? = alle Tasten", x=160, y=930, w=1600, h=60, size=34, color="primary", anim=an("fade", 1100, 700, 0, "float")),
         ], "Willkommen! Diese Demo zeigt die wichtigsten Funktionen."),
@@ -1305,6 +1307,7 @@ WAKE_DEFAULTS = {
     "tls_verify": "ask",             # true = streng | "ask" = bei unbekanntem Zertifikat warnen & Fingerabdruck merken | false = nie prüfen
     "ca_file": "",                   # Zertifikat (.pem) des Wake-Servers, falls du es hast
     "trusted_certs": {},             # gemerkte Fingerabdrücke (trägt praesi selbst ein)
+    "auto_update": True,             # alle 4 Stunden nach neuer Version suchen
     "use_proxy": False,              # True = System-Proxy für den Aufruf an den Wake-Server benutzen
 }
 WAKE_MAX_SESSIONS = 20000
@@ -1921,12 +1924,22 @@ def legal_open_placeholders():
             out.append(slug)
     return out
 
+def fill_legal(html):
+    """Ersetzt Platzhalter durch die Werte aus legal/config.json."""
+    try:
+        cfg = json.loads((LEGAL_DIR / "config.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return html
+    return re.sub(r"<mark>BITTE AUSFÜLLEN: (.*?)</mark>",
+                  lambda m: esc(cfg[m[1]]) if cfg.get(m[1]) else m[0], html)
+
+
 def render_legal(slug=""):
     titles = {s: t for s, t, _ in LEGAL_PAGES}
     nav = "".join(f'<a href="/legal/{s}"{" class=on" if s == slug else ""}>{esc(t)}</a>' for s, t, _ in LEGAL_PAGES)
     if slug:
         try:
-            body = (LEGAL_DIR / f"{slug}.html").read_text("utf-8")
+            body = fill_legal((LEGAL_DIR / f"{slug}.html").read_text("utf-8"))
         except OSError:
             body = LEGAL_TEMPLATES[slug]
     else:
@@ -1935,7 +1948,7 @@ def render_legal(slug=""):
     title = titles.get(slug, "Rechtliches") + " – PRESENTER"
     return ("<!doctype html><html lang=de><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
             f"<title>{esc(title)}</title><style>" + LEGAL_CSS + "</style>"
-            f"<header><a class=brand href='/'>PRESENTER</a><nav><a href='/legal'{' class=on' if not slug else ''}>Übersicht</a>{nav}</nav></header>"
+            f"<header><a class=brand href='/'>PRESENTER<br><small style='font-size:.55em'>Professional Rendering Environment for Slides, Editing, Navigation, Teamwork, Export and Replay</small></a><nav><a href='/legal'{' class=on' if not slug else ''}>Übersicht</a>{nav}</nav></header>"
             "<main>" + body + "</main>")
 
 # ───────────────────────────── HTTP ─────────────────────────────
@@ -2298,7 +2311,7 @@ document.getElementById('ok').onclick = async () => {{
             if (BASE / "GitHub.png").is_file():
                 return self.send_file(BASE / "GitHub.png")
             return self.out(302, b"", headers={"Location": "https://github.githubassets.com/favicons/favicon.png"})
-        if path == "/export.zip" and self._pname:
+        if path in ("/export.zip", "/export.odp") and self._pname:
             ws = self.ws()
             if ws is None:
                 return self.json({"error": "Präsentation nicht gefunden"}, 404)
@@ -2307,8 +2320,12 @@ document.getElementById('ok').onclick = async () => {{
             p, cfg = self.view_version(ws, q)
             if q.get("v") and p is None:
                 return self.json({"error": "Version nicht verfügbar"}, 404)
+            if path == "/export.odp":
+                proj = p or ws.project
+                data = odp.build(proj, cfg, ws.dir / "media", notes=bool(proj["settings"].get("exportNotes")))
+                return self.out(200, data, odp.MIME, {"Content-Disposition": f'attachment; filename="{ws.name}.odp"'})
             return self.out(200, export_zip(ws, p, cfg, public=True), "application/zip",
-                            {"Content-Disposition": f'attachment; filename="{ws.name}.zip"'})
+                            {"Content-Disposition": f'attachment; filename="presenter.{ws.name}.zip"'})
         if path == "/api/ping":
             ws = self.ws()
             return self.json({"praesi": True, "present": self.can_present(ws),
@@ -2370,12 +2387,15 @@ document.getElementById('ok').onclick = async () => {{
             if self.need_present() is None:
                 return
             return self.send_file(WEB / "remote.html")
-        if path == "/export.zip":
+        if path in ("/export.zip", "/export.odp"):
             ws = self.need_edit()
             if ws is None:
                 return
+            if path == "/export.odp":
+                return self.out(200, odp.build(ws.project, ws.config, ws.dir / "media"), odp.MIME,
+                                {"Content-Disposition": f'attachment; filename="{ws.name}.odp"', "Cache-Control": "no-store"})
             return self.out(200, export_zip(ws), "application/zip",
-                            {"Content-Disposition": f'attachment; filename="{ws.name}.zip"', "Cache-Control": "no-store"})
+                            {"Content-Disposition": f'attachment; filename="presenter.{ws.name}.zip"', "Cache-Control": "no-store"})
         ws = self.ws()                              # alles Weitere gehört zu einer Präsentation (öffentlich lesbar)
         if ws is None:
             return self.out(404, "Präsentation nicht gefunden")
@@ -3086,6 +3106,8 @@ def main():
     print("  Beenden mit Strg+C\n")
     if not a.no_browser:
         threading.Timer(0.6, lambda: __import__("webbrowser").open((domain_url or base) + "/editor")).start()
+    if WAKE.cfg.get("auto_update", True):
+        updater.start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

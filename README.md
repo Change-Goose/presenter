@@ -10,6 +10,14 @@ Selbst gehostete Präsentationen in HTML, mit Editor im Browser und eigener Pyth
 rm -rf ./install.sh && wget https://raw.githubusercontent.com/Change-Goose/presenter/refs/heads/main/install.sh && chmod +x install.sh && sudo ./install.sh
 ```
 
+## Vorteile mit DuckDNS
+
+Kostenlose feste Adresse (`name.duckdns.org`), auch bei wechselnder IP, nutzbar für HTTPS-Zertifikate.
+
+## Rechtliches
+
+`sudo python3 configurate.py` fragt die Angaben ab und speichert sie in `legal/config.json`.
+
 ## Funktionen
 
 ### Folien und Editor

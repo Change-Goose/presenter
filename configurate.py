@@ -266,5 +266,28 @@ def main():
         print("Abgebrochen, nicht gespeicherte Änderungen verworfen.")
 
 
+def legal():
+    """Fragt alle Angaben für legal/config.json ab (z = zurück, Enter = behalten)."""
+    import json, re
+    from pathlib import Path
+    d = Path(__file__).resolve().parent / "legal"
+    keys = list(dict.fromkeys(k for f in sorted(d.glob("*.html"))
+                for k in re.findall(r"<mark>BITTE AUSFÜLLEN: (.*?)</mark>", f.read_text("utf-8"))))
+    c = d / "config.json"
+    cfg = json.loads(c.read_text("utf-8")) if c.exists() else {}
+    i = 0
+    while i < len(keys):
+        v = input(f"[{i+1}/{len(keys)}] {keys[i]} [{cfg.get(keys[i], '')}] (z=zurück): ").strip()
+        if v == "z":
+            i = max(0, i - 1)
+            continue
+        if v:
+            cfg[keys[i]] = v
+        c.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), "utf-8")
+        i += 1
+
+
 if __name__ == "__main__":
     main()
+    if input("Rechtliche Angaben ausfüllen? [j/N] ").lower() == "j":
+        legal()
