@@ -871,6 +871,13 @@ async function boot() {
   buildTabs(); render(); setStatus('Bereit');
 }
 boot().catch(e => { main.innerHTML = '<pre class="err" style="padding:20px">Fehler beim Laden: ' + esc(e.message) + '</pre>'; console.error(e); });
+// Farbschema wechseln: jeder Klick nimmt das nächste
+document.getElementById('schemeBtn').onclick = () => {
+  const n = Object.keys(C.palettes);
+  C.palette = viewDesign.sel = n[(n.indexOf(C.palette) + 1) % n.length];
+  document.getElementById('schemeBtn').title = 'Farbschema: ' + C.palette;
+  saveCfg(); render(); setStatus('Farbschema: ' + C.palette);
+};
 })();
 
 // Tutorial beim ersten Besuch (je Browser)
@@ -888,11 +895,3 @@ boot().catch(e => { main.innerHTML = '<pre class="err" style="padding:20px">Fehl
   };
   show(); d.showModal(); d.oncancel = done;
 })();
-
-// Farbschema wechseln: jeder Klick nimmt das nächste
-document.getElementById('schemeBtn').onclick = () => {
-  const n = Object.keys(C.palettes);
-  C.palette = viewDesign.sel = n[(n.indexOf(C.palette) + 1) % n.length];
-  document.getElementById('schemeBtn').title = 'Farbschema: ' + C.palette;
-  saveCfg(); render();
-};

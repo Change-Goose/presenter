@@ -1,3 +1,6 @@
+## 1.2.1
+- Behoben: 🎨 in der Editor-Leiste wechselt jetzt das Farbschema
+
 ## 1.2.0
 - Voller Name auf „Entdecken“ und „Gemerkt“
 - PDF nur noch unter „Export“
