@@ -60,7 +60,7 @@
       });
     }
     const v = new URLSearchParams(location.search).get('v'), vq = v ? '?v=' + encodeURIComponent(v) : '';
-    const ex = el('p', box, ''); ex.append('Export: '); [['PDF', 'print.html'], ['ODP', 'export.odp'], ['PRESENTER-Datei', 'export.zip']].forEach(([n, u]) => { el('a', ex, n).href = u + vq; ex.append('  '); });
+    const ex = el('p', box, ''); el('a', ex, 'ZIP exportieren').href = 'export.zip' + vq; ex.append('  '); el('a', ex, 'PDF').href = 'print.html' + vq;
     const nav = el('p', box); el('a', nav, 'Entdecken').href = '/entdecken'; nav.append('  '); el('a', nav, 'Gemerkt').href = '/gemerkt';
   }
   btn.onclick = async () => {
